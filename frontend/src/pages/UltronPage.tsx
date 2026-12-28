@@ -21,6 +21,7 @@ import { notesSeen, unseenNotes, type Notes } from '../lib/releaseNotes';
 import { PhoneSettings, pageBefore, WhatsNew, type SettingsPage } from '../components/PhoneSettings';
 import { UpdateSheet, useUpdate } from '../components/PhoneUpdate';
 import { LinkQr, PhoneScan } from '../components/PhoneLink';
+import { DoctorPanel } from '../components/DoctorPanel';
 import { PhoneSetup, type SetupStep } from '../components/PhoneSetup';
 import { Tip } from '../components/Tip';
 import { answer, cloudNames, errorText, forgetPcKeys, gemmaState, openKeyPage, pcKeys, routes as phoneRoutes, saveQr, warmGemma, why } from '../lib/brain';
@@ -2475,6 +2476,11 @@ export function UltronPage() {
                 </select>
               </Tip>
             </label>
+
+            <fieldset>
+              <legend>Doctor</legend>
+              <DoctorPanel />
+            </fieldset>
 
             <label>
               <span>Speech recognition</span>
