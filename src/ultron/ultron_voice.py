@@ -89,22 +89,41 @@ def warm() -> None:
     threading.Thread(target=load, name="ultron-voice-warm", daemon=True).start()
 
 
-def synth(text: str, voice: str | None = None) -> tuple[np.ndarray, int]:
+def voice_for(text: str, voice: str | None = None, lang: str = "") -> str:
+    """The voice that can say *text*: one of its own language, else the chosen one.
+    *lang* is the language the user picked (default: ULTRON_STT_LANGUAGE)."""
+    pack = languages.chosen(lang or os.environ.get("ULTRON_STT_LANGUAGE", ""))
+    if pack and pack["code"] != "hi":
+        if voice or "ULTRON_VOICE" in os.environ:
+            return voice or VOICE
+        written = languages.of_script(text)
+        if not written or (pack["script"] and re.search(pack["script"], text, re.I)):
+            return pack["tts_voice"]
+    if is_hindi(text):
+        return HINDI_VOICE
+    written = languages.of_script(text)
+    return written["tts_voice"] if written else voice or VOICE
+
+
+def synth(
+    text: str, voice: str | None = None, lang: str = ""
+) -> tuple[np.ndarray, int]:
     """Text -> (mono float32 audio with the Ultron effect, sample rate). Needs internet
     (Edge TTS), about a second: short lines it says often ("Done.") are kept."""
+    voice = voice_for(text, voice, lang)
     if len(text) <= 60:
         return _short(text, voice)
     return _synth(text, voice)
 
 
 @functools.lru_cache(maxsize=64)
-def _short(text: str, voice: str | None) -> tuple[np.ndarray, int]:
+def _short(text: str, voice: str) -> tuple[np.ndarray, int]:
     audio, sr = _synth(text, voice)
     audio.flags.writeable = False  # shared by every later caller
     return audio, sr
 
 
-def _synth(text: str, voice: str | None) -> tuple[np.ndarray, int]:
+def _synth(text: str, voice: str) -> tuple[np.ndarray, int]:
     import edge_tts
     import soundfile as sf
 
@@ -112,7 +131,7 @@ def _synth(text: str, voice: str | None) -> tuple[np.ndarray, int]:
         buf = b""
         async for chunk in edge_tts.Communicate(
             text,
-            HINDI_VOICE if is_hindi(text) else voice or VOICE,
+            voice,
             rate=RATE,
             pitch=PITCH,
         ).stream():
